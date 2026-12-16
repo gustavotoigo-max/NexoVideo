@@ -95,6 +95,18 @@ Valores completos (claro e escuro) em `padrao-janela.json`.
 3. **Versão Nexotool**: consulta o manifesto assinado do site (`/api/atualizacoes/<Executavel>`), com releases `<produto>-vX.Y.Z` no repositório `win-portal`.
 4. **Versão Datarestore**: consulta os releases públicos do repositório de downloads do próprio software (tag `vX.Y.Z`), com o mesmo arquivo de instalação e o SHA-256 do GitHub.
 
+## Licença (só na marca Nexotool)
+
+Decisão de 16/12/2026: a versão **Nexotool** só libera a janela com a conta do site Nexotool e licença ativa do
+produto; a versão **Datarestore** abre livre (uso interno).
+
+- Login pelo navegador: o programa mostra um código, o site abre, a pessoa entra na conta e autoriza.
+- Sessão única por conta no servidor NPAPcore, com sinal de vida; sem comunicação, segue liberado só até o acesso vencer.
+- Enquanto não está liberado, um painel cobre o menu e as páginas (cabeçalho e rodapé continuam visíveis);
+  o rodapé mostra a situação da conta à direita.
+- A licença é obtida no site com cupom (ADM → Cupons). O id do produto é o mesmo em `lib/products.js` e em `npap.product`.
+- C#: `janela.ExigirLicenca("<produto>")`.
+
 ## Uma versão, duas marcas
 
 Cada software tem um único código. A marca é escolhida na compilação (`MARCA=nexotool` ou
