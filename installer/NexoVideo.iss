@@ -8,8 +8,22 @@
   #error ReleaseDir nao definida
 #endif
 
+#ifndef MyAppMarca
+  #define MyAppMarca "nexotool"
+#endif
+#define MyAppName "NexoVideo"
+; Cada marca tem o próprio AppId e a própria pasta (a Nexotool em Programs\Nexotool): as duas podem ficar
+; instaladas no mesmo computador. A Datarestore mantém o AppId e a pasta de antes, para atualizar as instalações existentes.
+#if MyAppMarca == "datarestore"
+  #define MyAppId "{{DE7D62F1-D2E0-45C1-8355-6DF5D0CB1B72}"
+  #define MyAppDir "{localappdata}\Programs\" + MyAppName
+#else
+  #define MyAppId "{{2D61EB18-4F63-4940-8D85-9D67886D9D33}"
+  #define MyAppDir "{localappdata}\Programs\Nexotool\" + MyAppName
+#endif
+
 [Setup]
-AppId={{DE7D62F1-D2E0-45C1-8355-6DF5D0CB1B72}
+AppId={#MyAppId}
 AppName=NexoVideo
 AppVersion={#AppVersion}
 AppVerName=NexoVideo {#AppVersion}
@@ -17,7 +31,7 @@ AppPublisher=gustavotoigo-max
 AppPublisherURL=https://github.com/gustavotoigo-max/NexoVideo
 AppSupportURL=https://github.com/gustavotoigo-max/NexoVideo/issues
 AppUpdatesURL=https://github.com/gustavotoigo-max/NexoVideo/releases
-DefaultDirName={localappdata}\Programs\NexoVideo
+DefaultDirName={#MyAppDir}
 DefaultGroupName=NexoVideo
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible and not arm64
