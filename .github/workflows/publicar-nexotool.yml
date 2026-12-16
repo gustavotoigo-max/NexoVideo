@@ -38,8 +38,13 @@ jobs:
           $v = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           if (-not $v) { throw "Version não encontrada em Directory.Build.props" }
           "VERSAO=$v" >> $env:GITHUB_ENV
-      - name: Testes
-        run: dotnet test tests/NexoVideo.Tests/NexoVideo.Tests.csproj
+      - name: Testes (como no "Build e testes")
+        shell: pwsh
+        run: |
+          dotnet restore NexoVideo.sln --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test tests/NexoVideo.Tests/NexoVideo.Tests.csproj --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Gerar o instalador
         shell: pwsh
         run: |
