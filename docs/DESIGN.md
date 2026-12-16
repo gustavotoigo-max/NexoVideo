@@ -3,7 +3,22 @@
 Referência fornecida pelo usuário: [página Cover](https://www.figma.com/design/fQRvjiFcx7wXJw9932eLLh/?node-id=16-730).
 Quadro consultado: [Compliance Engine, 16:1153](https://www.figma.com/design/fQRvjiFcx7wXJw9932eLLh/?node-id=16-1153).
 
-## Aplicação ao NexoVideo
+## Padrão de janela Nexotool / Datarestore (atual)
+
+Desde dezembro de 2026 o NexoVideo segue o padrão de janela comum a todos os softwares
+([`padrao/PADRAO-DE-JANELA.md`](../padrao/PADRAO-DE-JANELA.md)), com a biblioteca `padrao/csharp/MarcaUi.Wpf`:
+
+- Um código, duas marcas escolhidas na compilação: `-p:Marca=nexotool` (padrão, site Nexotool) ou `-p:Marca=datarestore`.
+  Cores, fontes, raios, logotipo e ícone (`src/NexoVideo.App/icones/<marca>.ico`) vêm da marca; estrutura e medidas são iguais.
+- Janela sem a barra do Windows: cabeçalho 48 com logotipo da marca, linha degradê, faixa de atualização automática,
+  menu lateral 232 (Análise, Recuperação, Relatórios, Configurações), conteúdo com margem 24 e rodapé com status e versão.
+- Cartões na ordem Entrada → Progresso → Resultados; os quatro contadores da fila ficam no cartão de progresso.
+- Tema claro, escuro ou automático (segue o Windows), escolhido em Configurações → Aparência.
+- A fonte Inter e os temas próprios (`Brand/Light/Dark/Controls.xaml`) saíram; os ícones do menu são traços em `Themes/Icons.xaml`.
+
+O restante deste documento registra a adaptação anterior (Figma Fortify360), mantida como histórico.
+
+## Adaptação anterior ao Figma (histórico)
 
 - Menu com 256 px, marca em bloco de 40 px, navegação com ícones e estado ativo; configurações no rodapé.
 - Barra superior com 64 px, localização da tela e versão real do aplicativo.

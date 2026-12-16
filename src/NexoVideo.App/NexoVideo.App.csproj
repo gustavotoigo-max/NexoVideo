@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Marca na compilação: dotnet publish -p:Marca=nexotool (padrão) ou -p:Marca=datarestore. Ícone: icones\<marca>.ico -->
+  <Import Project="..\..\padrao\csharp\MarcaUi.props" />
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF>
     <AssemblyName>NexoVideo</AssemblyName><ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../NexoVideo.Core/NexoVideo.Core.csproj" /></ItemGroup>
-  <ItemGroup><Resource Include="Assets/Fonts/*.ttf" /><Content Include="Assets/Fonts/OFL.txt" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../NexoVideo.Core/NexoVideo.Core.csproj" />
+    <ProjectReference Include="..\..\padrao\csharp\MarcaUi.Wpf\MarcaUi.Wpf.csproj" />
+  </ItemGroup>
 </Project>

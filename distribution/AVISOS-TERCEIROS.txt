@@ -17,9 +17,10 @@ Componentes incluídos:
   https://github.com/ericsink/SQLitePCL.raw
 - SQLite nativo 3.53.4: aviso original em licenses/sqlite-LICENSE.txt.
   https://sqlite.org/copyright.html
-- Fonte Inter 4.1: Rasmus Andersson, SIL Open Font License 1.1;
-  licença completa em licenses/Inter-OFL.txt. Sem instalação global da fonte.
-  https://github.com/rsms/inter
+- Versão Datarestore: fontes IBM Plex Sans, IBM Plex Mono (IBM) e Montserrat (The Montserrat Project Authors),
+  SIL Open Font License 1.1; licenças completas em licenses/OFL-IBMPlex.txt e licenses/OFL-Montserrat.txt.
+  Embutidas no programa, sem instalação global. A versão Nexotool usa as fontes do Windows.
+  https://github.com/IBM/plex  https://github.com/JulietaUla/Montserrat
 - Instalador construído com Inno Setup; copyrights e avisos do compilador preservados.
   https://jrsoftware.org
 

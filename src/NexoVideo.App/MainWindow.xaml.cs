@@ -8,12 +8,13 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using MarcaUi;
 using Microsoft.Win32;
 using NexoVideo.Core;
 
 namespace NexoVideo.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : JanelaPadrao
 {
     private readonly string _data;
     private readonly QueueStore _store;
@@ -29,33 +30,31 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, CheckBox> _formats = new(StringComparer.OrdinalIgnoreCase);
     private string SettingsFile => Path.Combine(_data, "settings.json");
     public void SelectPageForRender(int page) => SelectPage(Math.Clamp(page, 0, 3));
-    private void SelectPage(int page)
-    {
-        Pages.SelectedIndex = page;
-        HeaderLocation.Text = new[] { "Análise de vídeos", "Recuperação", "Relatórios", "Configurações" }[page];
-        var navigation = new[] { Nav0, Nav1, Nav2, Nav3 };
-        for (var i = 0; i < navigation.Length; i++)
-        {
-            navigation[i].SetResourceReference(Control.ForegroundProperty, i == page ? "Nx.OnNavy" : "Nx.OnNavyMuted");
-            navigation[i].Background = i == page ? (System.Windows.Media.Brush)FindResource("Nx.Navy3") : System.Windows.Media.Brushes.Transparent;
-        }
-    }
+    private void SelectPage(int page) => SecaoAtual = page;
+
+    /// <summary>Versão do programa (com sufixo de pré-release) para o rodapé e o User-Agent.</summary>
+    private static readonly string AppVersion =
+        typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "unknown";
 
     public MainWindow(string data)
     {
         InitializeComponent();
+        // Datarestore: atualização pelos releases públicos deste repositório; Nexotool: manifesto assinado do site
+        Canal = CanalAtualizacao.DaCompilacao("NexoVideo", "gustavotoigo-max/NexoVideo");
+        Rodape.Versao.Text = "v" + AppVersion;
+        ThemeBox.SelectedIndex = (int)Tema.Escolha;
         _data = data; _store = new(Path.Combine(data, "nexovideo.db"));
         foreach (var extension in Formats.All)
         {
             var control = new CheckBox
             {
                 Content = extension.TrimStart('.').ToUpperInvariant() + (Formats.Synthetic.Contains(extension) ? "" : "*"), IsChecked = Formats.Synthetic.Contains(extension),
-                ToolTip = Formats.Synthetic.Contains(extension) ? "Identificação e decode executados em controle sintético; reparo não garantido." : "Variante não homologada; análise experimental."
+                ToolTip = Formats.Synthetic.Contains(extension) ? "Identificação e decode executados em controle sintético; reparo não garantido." : "Variante não homologada; análise experimental.",
+                Margin = new Thickness(0, 4, 16, 4),
             };
             _formats.Add(extension, control); FormatsPanel.Children.Add(control);
         }
         DataPathText.Text = _data;
-        VersionText.Text = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "unknown";
         SelectPage(0);
         DetailBox.VerticalContentAlignment = VerticalAlignment.Top;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -274,7 +273,11 @@ public partial class MainWindow : Window
         finally { _activeTask = null; _cancellation?.Dispose(); _cancellation = null; SetBusy(false); }
     }
 
-    private void Navigate_Click(object sender, RoutedEventArgs e) => SelectPage(int.Parse((string)((Button)sender).Tag));
+    private void Theme_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && ThemeBox.SelectedIndex >= 0 && (Tema.Modo)ThemeBox.SelectedIndex != Tema.Escolha)
+            Tema.Definir((Tema.Modo)ThemeBox.SelectedIndex);
+    }
     private void Source_Click(object sender, RoutedEventArgs e) { var dialog = new OpenFolderDialog { Title = "Escolha a pasta dos vídeos" }; if (dialog.ShowDialog(this) == true) SourceBox.Text = dialog.FolderName; }
     private void Output_Click(object sender, RoutedEventArgs e) { var dialog = new OpenFolderDialog { Title = "Escolha a pasta dos candidatos" }; if (dialog.ShowDialog(this) == true) OutputBox.Text = dialog.FolderName; }
     private void Reference_Click(object sender, RoutedEventArgs e) { var dialog = new OpenFileDialog { Title = "Vídeo íntegro de referência", Filter = "Vídeos|*.mp4;*.mov;*.m4v;*.3gp|Todos os arquivos|*.*" }; if (dialog.ShowDialog(this) == true) ReferenceBox.Text = dialog.FileName; }
@@ -292,7 +295,7 @@ public partial class MainWindow : Window
         {
             _cancellation = new(); SetBusy(true); PauseButton.IsEnabled = false;
             using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("NexoVideo/" + VersionText.Text);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("NexoVideo/" + AppVersion);
             var progress = new Progress<string>(message => { ToolInstallStatus.Text = message; StageText.Text = message; });
             var operation = new ToolInstaller(client).InstallAsync(_data, archive, progress, _cancellation.Token);
             _activeTask = operation; var tools = await operation;
@@ -319,7 +322,7 @@ public partial class MainWindow : Window
     private void Cancel_Click(object sender, RoutedEventArgs e) => _cancellation?.Cancel();
     private async void Previous_Click(object sender, RoutedEventArgs e) { if (_page > 0) _page--; await RefreshAsync(); }
     private async void Next_Click(object sender, RoutedEventArgs e) { if (_job is not null && (_page + 1) * 100 < (await Task.Run(() => _store.Counts(_job.Id))).Total) _page++; await RefreshAsync(); }
-    private async void SaveSettings_Click(object sender, RoutedEventArgs e) { try { await SaveSettingsAsync(); MessageBox.Show(this, "Configurações salvas.", "NexoVideo"); } catch (Exception ex) { ShowError(ex); } }
+    private async void SaveSettings_Click(object sender, RoutedEventArgs e) { try { await SaveSettingsAsync(); Rodape.Status.Text = "Configurações salvas."; } catch (Exception ex) { ShowError(ex); } }
     private async void Remux_Click(object sender, RoutedEventArgs e) => await RepairAsync(false);
     private async void Untrunc_Click(object sender, RoutedEventArgs e) => await RepairAsync(true);
     private async void Export_Click(object sender, RoutedEventArgs e)
@@ -335,7 +338,7 @@ public partial class MainWindow : Window
             PauseButton.IsEnabled = CancelButton.IsEnabled = false;
             var operation = Task.Run(() => new EvidenceReportService(_store).ExportJson(jobId, dialog.FileName));
             _activeTask = operation; await operation;
-            MessageBox.Show(this, "Relatório de evidências exportado, incluindo os logs por arquivo.", "NexoVideo");
+            Dialogo.Aviso(this, "Relatório exportado", "Relatório de evidências exportado, incluindo os logs por arquivo.");
         }
         catch (Exception ex) { ShowError(ex); }
         finally { if (exporting) { _activeTask = null; SetBusy(false); } }
@@ -351,7 +354,7 @@ public partial class MainWindow : Window
         }
         _timer.Stop();
     }
-    private void ShowError(Exception exception) => MessageBox.Show(this, exception.Message, "NexoVideo", MessageBoxButton.OK, MessageBoxImage.Information);
+    private void ShowError(Exception exception) => Dialogo.Aviso(this, "Não foi possível concluir", exception.Message);
 
     private sealed record SavedSettings(string Source, string Output, AnalysisOptions Options, ToolPaths Tools);
     public sealed record FileRow(QueueItem Item)

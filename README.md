@@ -47,6 +47,9 @@ dotnet test tests\NexoVideo.Tests\NexoVideo.Tests.csproj --no-restore
 dotnet publish src\NexoVideo.App\NexoVideo.App.csproj -c Release --no-restore --no-self-contained -o artifacts\dev
 ```
 
+Versão Datarestore (mesmo código, outra identidade): acrescente `-p:Marca=datarestore` ao build/publish.
+O pacote completo de cada marca sai de `scripts\empacotar_release.ps1 -Marca nexotool|datarestore`.
+
 No ambiente desta tarefa, o NuGet via .NET falhou no TLS. Foi usado um feed local preparado por Python,
 com HTTPS/certificados habilitados e pacotes do serviço oficial:
 
@@ -76,8 +79,8 @@ Use `--help` para opções. A linha de comando compartilha o bloqueio de anális
 - Logs têm limite por subprocesso, mas ainda não há rotação/retenção global de histórico em disco.
 - Memória da árvore de ferramentas é limitada por Windows Job Object; não há teto validado para todo o aplicativo.
 - ETA, comparação detalhada original/candidato, perfis de mídia instável e ferramentas adicionais permanecem pendentes.
-- Interface adaptada ao Figma fornecido, com tema escuro NexoDesk e Inter incluída; detalhes em [design](docs/DESIGN.md).
-- Pacote alpha para Windows 10 22H2/11 x64; outras versões/arquiteturas e atualização automática seguem pendentes.
+- Interface no padrão de janela comum Nexotool/Datarestore (marca escolhida na compilação), tema claro/escuro/automático; detalhes em [design](docs/DESIGN.md).
+- Pacote alpha para Windows 10 22H2/11 x64; outras versões/arquiteturas seguem pendentes. A faixa de atualização automática já está na janela; a publicação dos releases por marca vem em seguida.
 - Elevação contínua e licença final do produto seguem pendentes; o instalador atual funciona por usuário.
 
 Mais detalhes: [arquitetura e estado](docs/DESENVOLVIMENTO.md), [índice](docs/INDEX.md).
