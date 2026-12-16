@@ -29,6 +29,11 @@
         "resolved": "3.1.5",
         "contentHash": "tKi7dSTwP4m5m9eXPM2Ime4Kn7xNf4x4zT9sdLO/G4hZVnQCRiMTWoSZqI/pYTVeI27oPPqHBKYI/DjJ9GsYgA=="
       },
+      "BouncyCastle.Cryptography": {
+        "type": "Transitive",
+        "resolved": "2.4.0",
+        "contentHash": "SwXsAV3sMvAU/Nn31pbjhWurYSjJ+/giI/0n6tCrYoupEK34iIHCuk3STAd9fx8yudM85KkLSVdn951vTng/vQ=="
+      },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
         "resolved": "18.11.0",
@@ -130,10 +135,17 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "marcaui.wpf": {
+        "type": "Project",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "[2.4.0, )"
+        }
+      },
       "NexoVideo": {
         "type": "Project",
         "dependencies": {
-          "NexoVideo.Core": "[0.1.0-alpha.1, )"
+          "MarcaUi.Wpf": "[1.0.0, )",
+          "NexoVideo.Core": "[0.1.0-alpha.3, )"
         }
       },
       "nexovideo.core": {
