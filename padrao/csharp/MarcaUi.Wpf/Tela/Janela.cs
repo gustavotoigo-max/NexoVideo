@@ -36,6 +36,8 @@ public class JanelaPadrao : Window
     public MenuLateral Menu { get; }
     public Rodape Rodape { get; }
     private readonly Grid _paginas = new();
+    private readonly Grid _area = new();
+    private PainelLicenca? _licenca;
     private readonly Border _raiz;
     private Pagina? _conteudo;
     private bool _conteudoNoMenu;
@@ -101,8 +103,12 @@ public class JanelaPadrao : Window
         corpo.Children.Add(linha);
         corpo.Children.Add(FaixaAtualizacao);
         corpo.Children.Add(Rodape);
-        corpo.Children.Add(Menu);
-        corpo.Children.Add(_paginas);
+        // menu + páginas numa área só, para o painel de licença poder cobrir as duas coisas
+        var trabalho = new DockPanel { LastChildFill = true };
+        trabalho.Children.Add(Menu);
+        trabalho.Children.Add(_paginas);
+        _area.Children.Add(trabalho);
+        corpo.Children.Add(_area);
         _raiz = new Border { Child = corpo };
         Content = _raiz;
 
@@ -196,6 +202,24 @@ public class JanelaPadrao : Window
         Menu.Adicionar(secao.Titulo, secao.Icone);
         Menu.Visibility = Menu.Quantidade >= 2 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>
+    /// Versão Nexotool: só libera a janela com a conta do site e licença ativa do produto (login pelo navegador,
+    /// sessão única no servidor). Versão Datarestore: não faz nada (abre livre).
+    /// produtoId = id do produto no site (lib/products.js) e no servidor (npap.product).
+    /// </summary>
+    public void ExigirLicenca(string produtoId)
+    {
+        if (!Licenca.Licenciamento.Exigida || _licenca != null) return;
+        _licenca = new PainelLicenca(this, produtoId, Programa);
+        _area.Children.Add(_licenca);
+    }
+
+    /// <summary>Licença liberada agora (sempre true na Datarestore). Confira antes de operações protegidas.</summary>
+    public bool LicencaLiberada => _licenca is null || _licenca.Guarda.IsAuthorized;
+
+    /// <summary>Guarda de licença (null na Datarestore ou antes de <see cref="ExigirLicenca"/>).</summary>
+    public Licenca.LicenseGuard? GuardaLicenca => _licenca?.Guarda;
 
     /// <summary>Índice da seção mostrada; mudar aqui também marca o item no menu lateral.</summary>
     public int SecaoAtual

@@ -38,7 +38,11 @@ public partial class App : Application
                 VisualAudit.Write(window, visual, renderPath + ".json");
                 Shutdown();
             }
-            else window.Show();
+            else
+            {
+                window.ExigirLicenca("nexovideo"); // só na versão Nexotool: conta do site com licença ativa
+                window.Show();
+            }
         }
         catch (Exception ex)
         {

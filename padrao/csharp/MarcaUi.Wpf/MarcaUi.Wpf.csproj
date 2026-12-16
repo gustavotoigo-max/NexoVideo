@@ -12,10 +12,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.4.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
   <!-- O núcleo (padrão + atualização) é o mesmo da MarcaUi.WinForms: um só código para as duas bibliotecas. -->
   <ItemGroup>
-    <Compile Include="..\MarcaUi.WinForms\Nucleo\*.cs" Link="Nucleo\%(Filename)%(Extension)" />
+    <Compile Include="..\MarcaUi.WinForms\Nucleo\**\*.cs" Link="Nucleo\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Só os arquivos da marca da compilação entram no executável. -->
   <ItemGroup>
