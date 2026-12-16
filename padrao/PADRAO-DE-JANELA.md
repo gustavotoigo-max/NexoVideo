@@ -105,7 +105,9 @@ produto; a versão **Datarestore** abre livre (uso interno).
 - Enquanto não está liberado, um painel cobre o menu e as páginas (cabeçalho e rodapé continuam visíveis);
   o rodapé mostra a situação da conta à direita.
 - A licença é obtida no site com cupom (ADM → Cupons). O id do produto é o mesmo em `lib/products.js` e em `npap.product`.
-- C#: `janela.ExigirLicenca("<produto>")`.
+- C# (WinForms e WPF): `janela.ExigirLicenca("<produto>")`; antes de uma operação protegida, conferir `janela.LicencaLiberada`.
+- Python (PyQt5): `janela.exigir_licenca("<produto>")`; conferir `janela.licenca_liberada`.
+- Servidor: `NEXOTOOL_SERVIDOR` ou `%LOCALAPPDATA%\<programa>\servidor.txt` trocam o endereço (testes, servidor local).
 
 ## Uma versão, duas marcas
 

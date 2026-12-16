@@ -83,7 +83,14 @@ internal sealed class PainelLicenca : Border
         _secundario.Content = secundario; _acaoSecundaria = acaoSecundaria;
         _secundario.Visibility = secundario is null ? Visibility.Collapsed : Visibility.Visible;
         _caixaCodigo.Visibility = Visibility.Collapsed;
-        _situacao.Text = "";
+        Situacao("");
+    }
+
+    /// <summary>Linha de situação; vazia, some (sem deixar o espaço de 12 antes dos botões).</summary>
+    private void Situacao(string texto)
+    {
+        _situacao.Text = texto;
+        _situacao.Visibility = texto.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Conectando(string texto)
@@ -123,7 +130,7 @@ internal sealed class PainelLicenca : Border
                 Estado("Entre com sua conta Nexotool",
                     $"O {_programa} precisa de uma licença ativa na sua conta do site Nexotool. O site abre no navegador e você confirma um código.",
                     "Entrar pelo navegador", () => _ = Entrar());
-                if (st.Code is not null) _situacao.Text = st.Message;
+                if (st.Code is not null) Situacao(st.Message);
                 break;
         }
         Visibility = Visibility.Visible;
@@ -155,10 +162,10 @@ internal sealed class PainelLicenca : Border
         Estado("Confirme no navegador",
             "O site da Nexotool abriu no navegador. Entre na sua conta, confira se o código abaixo é o mesmo e clique em Autorizar.",
             "Abrir o site de novo", () => Licenciamento.AbrirNoNavegador(pedido.VerificationUriComplete),
-            "Copiar código", () => { try { Clipboard.SetText(pedido.UserCode); _situacao.Text = "Código copiado."; } catch { } });
+            "Copiar código", () => { try { Clipboard.SetText(pedido.UserCode); Situacao("Código copiado."); } catch { } });
         _codigo.Text = pedido.UserCode;
         _caixaCodigo.Visibility = Visibility.Visible;
-        _situacao.Text = "Aguardando a confirmação no site…";
+        Situacao("Aguardando a confirmação no site…");
         Licenciamento.AbrirNoNavegador(pedido.VerificationUriComplete);
         _espera = new CancellationTokenSource();
         GuardStatus st;
