@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    Importe no .csproj do programa: <Import Project="caminho\MarcaUi.props" />
+    A marca vem da linha de comando: dotnet publish -p:Marca=datarestore (padrão: nexotool).
+    Ela passa para a MarcaUi.WinForms pela ProjectReference e fica gravada no executável.
+  -->
+  <PropertyGroup>
+    <Marca Condition="'$(Marca)' == ''">nexotool</Marca>
+    <DefineConstants Condition="'$(Marca)' == 'nexotool'">$(DefineConstants);MARCA_NEXOTOOL</DefineConstants>
+    <DefineConstants Condition="'$(Marca)' == 'datarestore'">$(DefineConstants);MARCA_DATARESTORE</DefineConstants>
+  </PropertyGroup>
+  <!--
+    Ícone do programa na marca da compilação: icones\nexotool.ico ou icones\datarestore.ico ao lado do .csproj
+    (gerados por padrao/icones/gerar_icones.py). Vai no .exe, na janela e na barra de tarefas.
+  -->
+  <PropertyGroup>
+    <ApplicationIcon Condition="'$(ApplicationIcon)' == '' And Exists('$(MSBuildProjectDirectory)\icones\$(Marca).ico')">icones\$(Marca).ico</ApplicationIcon>
+  </PropertyGroup>
+  <!--
+    Cada marca compila em pastas próprias (obj\<marca>, bin\<marca>). Sem isso, compilar uma marca depois da outra
+    reaproveitaria recursos já gerados (logotipo, fontes) da marca anterior.
+  -->
+  <PropertyGroup>
+    <BaseOutputPath Condition="'$(BaseOutputPath)' == ''">bin\</BaseOutputPath>
+    <OutputPath>$(BaseOutputPath)$(Marca)\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)$(Marca)\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <Target Name="MarcaUiValidarMarca" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Marca)' != 'nexotool' And '$(Marca)' != 'datarestore'" Text="Marca desconhecida: '$(Marca)'. Use nexotool ou datarestore." />
+  </Target>
+  <ItemGroup>
+    <AssemblyMetadata Include="Marca" Value="$(Marca)" />
+  </ItemGroup>
+</Project>

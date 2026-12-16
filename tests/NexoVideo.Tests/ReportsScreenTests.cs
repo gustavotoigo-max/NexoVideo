@@ -17,9 +17,9 @@ public sealed class ReportsScreenTests
         {
             // Não executar o startup do produto nem acessar os dados reais do usuário.
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            foreach (var theme in new[] { "Brand", "Dark", "Controls", "Icons" })
-                app.Resources.MergedDictionaries.Add(new ResourceDictionary
-                { Source = new Uri($"/NexoVideo;component/Themes/{theme}.xaml", UriKind.Relative) });
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            { Source = new Uri("/NexoVideo;component/Themes/Icons.xaml", UriKind.Relative) });
+            MarcaUi.Tema.Iniciar("NexoVideo.Testes"); // tema e estilos do padrão de janela
             app.Dispatcher.BeginInvoke(new Action(async () =>
             {
                 try
@@ -32,7 +32,7 @@ public sealed class ReportsScreenTests
                     content.Measure(new Size(1440, 1000)); content.Arrange(new Rect(0, 0, 1440, 1000)); content.UpdateLayout();
                     foreach (var name in new[] { "ReviewGrid", "SaveReviewButton", "ReviewerBox", "PlayerBox", "HumanVerdictBox", "SatisfactionBox", "WholeFileCheck", "AdvanceReviewCheck", "ComparisonText" })
                         Assert.Null(window.FindName(name));
-                    var pages = (TabControl)window.FindName("Pages"); var report = (DependencyObject)((TabItem)pages.Items[2]).Content;
+                    var report = (DependencyObject)window.FindName("ReportsPage");
                     var buttons = Descendants(report).OfType<Button>().ToArray();
                     Assert.Equal("Exportar relatório completo JSON", Assert.Single(buttons).Content);
                     Assert.Empty(Descendants(report).OfType<DataGrid>());

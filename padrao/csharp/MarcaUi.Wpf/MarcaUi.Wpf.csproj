@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\MarcaUi.props" />
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>MarcaUi</RootNamespace>
+    <AssemblyName>MarcaUi.Wpf</AssemblyName>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.4.0" />
+  </ItemGroup>
+  <!-- O núcleo (padrão + atualização) é o mesmo da MarcaUi.WinForms: um só código para as duas bibliotecas. -->
+  <ItemGroup>
+    <Compile Include="..\MarcaUi.WinForms\Nucleo\*.cs" Link="Nucleo\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- Só os arquivos da marca da compilação entram no executável. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\MarcaUi.WinForms\Recursos\padrao-janela.json" Link="Recursos\padrao-janela.json" LogicalName="MarcaUi.padrao-janela.json" />
+    <Resource Include="..\MarcaUi.WinForms\Recursos\$(Marca)\logo-cabecalho.png" Link="Recursos\logo-cabecalho.png" />
+    <Resource Include="..\MarcaUi.WinForms\Recursos\$(Marca)\icone.ico" Link="Recursos\icone.ico" />
+    <Resource Include="..\MarcaUi.WinForms\Recursos\$(Marca)\fontes\*.ttf" Link="Recursos\fontes\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

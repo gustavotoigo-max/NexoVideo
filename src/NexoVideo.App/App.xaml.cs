@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using MarcaUi;
 
 namespace NexoVideo.App;
 
@@ -11,8 +12,9 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Tema.Iniciar("NexoVideo"); // padrão de janela: marca da compilação, tema claro/escuro/automático
         _instance = new Mutex(true, @"Local\NexoVideo.Desktop", out var first);
-        if (!first) { MessageBox.Show("O NexoVideo já está aberto."); Shutdown(); return; }
+        if (!first) { Dialogo.Aviso(null, "O NexoVideo já está aberto", "Use a janela que já está aberta."); Shutdown(); return; }
         string? Option(string option) { var index = Array.IndexOf(e.Args, option); return index >= 0 && index + 1 < e.Args.Length ? e.Args[index + 1] : null; }
         var data = Path.GetFullPath(Option("--data") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexoVideo"));
         try
@@ -41,7 +43,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             if (Option("--render-ui") is { } render) File.WriteAllText(render + ".error", ex.ToString());
-            else MessageBox.Show(ex.Message, "Não foi possível abrir o NexoVideo");
+            else Dialogo.Aviso(null, "Não foi possível abrir o NexoVideo", ex.Message);
             Shutdown(1);
         }
     }

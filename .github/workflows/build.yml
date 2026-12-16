@@ -1,0 +1,55 @@
+name: Build e testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+
+      - name: Restore (arquivos de trava conferidos)
+        shell: pwsh
+        run: |
+          dotnet restore NexoVideo.sln --locked-mode
+          if ($LASTEXITCODE) {
+            # mostra as travas que precisam ser atualizadas e falha
+            dotnet restore NexoVideo.sln --force-evaluate
+            git status --short
+            git diff -- '*.lock.json'
+            Get-ChildItem -Recurse -Filter packages*.lock.json | Where-Object { -not (git ls-files $_.FullName) } | ForEach-Object { "==NOVO $($_.FullName)"; Get-Content $_.FullName -Raw }
+            exit 1
+          }
+
+      - name: Testes
+        run: dotnet test tests/NexoVideo.Tests/NexoVideo.Tests.csproj --no-restore
+
+      - name: Compilar e capturar as duas marcas
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force capturas | Out-Null
+          foreach ($marca in "nexotool", "datarestore") {
+            dotnet build src/NexoVideo.App/NexoVideo.App.csproj -c Release --no-restore -p:Marca=$marca -o "saida/$marca"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            foreach ($pagina in 0..3) {
+              $png = "$PWD/capturas/nexovideo-$marca-$pagina.png"
+              $p = Start-Process "saida/$marca/NexoVideo.exe" -ArgumentList "--data", "$PWD/dados-$marca-$pagina", "--render-ui", $png, "--render-page", $pagina, "--render-width", 1200, "--render-height", 800 -PassThru
+              if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "a janela não fechou ($marca, página $pagina)" }
+              if (Test-Path "$png.error") { Get-Content "$png.error"; throw "falha ao renderizar ($marca, página $pagina)" }
+              if (-not (Test-Path $png)) { throw "captura não gerada ($marca, página $pagina)" }
+            }
+          }
+          Get-ChildItem capturas
+
+      - name: Capturas no log
+        shell: pwsh
+        run: Get-ChildItem capturas/*.png | ForEach-Object { "==CAPTURA $($_.Name)"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); "==FIM" }
+
+      - uses: actions/upload-artifact@v4
+        with: { name: capturas, path: capturas }
