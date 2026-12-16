@@ -43,7 +43,7 @@ $taskManifest = @{version=$taskVersion; marca=$Marca; rid='win-x64'; runtime=$ta
 [IO.File]::WriteAllText((Join-Path $taskPublish 'build-manifest.json'),($taskManifest | ConvertTo-Json -Depth 6),[Text.UTF8Encoding]::new($false))
 $taskZip = Join-Path $taskOutput "NexoVideo-$taskVersion-win-x64-portable.zip"
 Compress-Archive -LiteralPath $taskPublish -DestinationPath $taskZip -CompressionLevel Optimal
-& $InnoCompiler /Qp "/DAppVersion=$taskVersion" "/DPublishDir=$taskPublish" "/DReleaseDir=$taskOutput" installer\NexoVideo.iss
+& $InnoCompiler /Qp "/DAppVersion=$taskVersion" "/DPublishDir=$taskPublish" "/DReleaseDir=$taskOutput" "/DMyAppMarca=$Marca" installer\NexoVideo.iss
 if ($LASTEXITCODE -ne 0) { throw 'Falha na compilação do instalador.' }
 $taskSums = Get-ChildItem -LiteralPath $taskOutput -File | Where-Object { $_.Extension -in @('.exe','.zip') } | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.Name }
 [IO.File]::WriteAllLines((Join-Path $taskOutput 'SHA256SUMS.txt'),[string[]]$taskSums,[Text.UTF8Encoding]::new($false))
