@@ -13,6 +13,9 @@ public static class Licenciamento
 {
     public const string SitePadrao = "https://win-portal.vercel.app";
 
+    /// <summary>Endereço aberto no navegador: o login do site vale só no domínio principal.</summary>
+    public const string SitePaginasPadrao = "https://www.nexotool.com.br";
+
     /// <summary>Identificador do contrato (o mesmo dos outros programas da loja; não muda).</summary>
     public const string AppId = "com.winportal.windowssoftware";
 
@@ -33,11 +36,20 @@ public static class Licenciamento
         }
     }
 
+    public static string SitePaginas
+    {
+        get
+        {
+            var s = Environment.GetEnvironmentVariable("NEXOTOOL_SITE")?.Trim();
+            return (string.IsNullOrEmpty(s) ? SitePaginasPadrao : s).TrimEnd('/');
+        }
+    }
+
     /// <summary>Página do programa no site (onde se obtém a licença com cupom).</summary>
-    public static string PaginaDoProduto(string produtoId) => $"{Site}/pt/solucoes/{produtoId}";
+    public static string PaginaDoProduto(string produtoId) => $"{SitePaginas}/pt/solucoes/{produtoId}";
 
     /// <summary>Minha conta: mostra a chave e os computadores ativados.</summary>
-    public static string PaginaDaConta => $"{Site}/pt/dashboard";
+    public static string PaginaDaConta => $"{SitePaginas}/pt/dashboard";
 
     /// <summary>Licença do programa. produtoId = id do produto no site (lib/products.js).</summary>
     public static LicencaSite Criar(string produtoId, string programa) =>
