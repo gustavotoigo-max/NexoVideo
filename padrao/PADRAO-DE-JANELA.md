@@ -100,14 +100,17 @@ Valores completos (claro e escuro) em `padrao-janela.json`.
 Decisão de 16/12/2026: a versão **Nexotool** só libera a janela com a conta do site Nexotool e licença ativa do
 produto; a versão **Datarestore** abre livre (uso interno).
 
-- Login pelo navegador: o programa mostra um código, o site abre, a pessoa entra na conta e autoriza.
-- Sessão única por conta no servidor NPAPcore, com sinal de vida; sem comunicação, segue liberado só até o acesso vencer.
+- Ativação pelo site, com o e-mail da conta e a chave da licença (`WIN-XXXX-XXXX-XXXX-XXXX`, em Minha conta),
+  pelo contrato `/api/ativar` e `/api/revalidar` do site (`docs/CONTRATO-ATIVACAO.md` no `win-portal`).
+- A licença volta assinada (Ed25519, chave pública do site) e fica no computador, cifrada, em
+  `%LOCALAPPDATA%\Nexotool\Licencas\<produto>.dat`; revalida em segundo plano ao abrir e funciona sem internet
+  por até 30 dias desde a última validação.
 - Enquanto não está liberado, um painel cobre o menu e as páginas (cabeçalho e rodapé continuam visíveis);
   o rodapé mostra a situação da conta à direita.
-- A licença é obtida no site com cupom (ADM → Cupons). O id do produto é o mesmo em `lib/products.js` e em `npap.product`.
+- A licença é obtida no site com cupom (ADM → Cupons). O id do produto é o mesmo em `lib/products.js` e no banco do site.
 - C# (WinForms e WPF): `janela.ExigirLicenca("<produto>")`; antes de uma operação protegida, conferir `janela.LicencaLiberada`.
-- Python (PyQt5): `janela.exigir_licenca("<produto>")`; conferir `janela.licenca_liberada`.
-- Servidor: `NEXOTOOL_SERVIDOR` ou `%LOCALAPPDATA%\<programa>\servidor.txt` trocam o endereço (testes, servidor local).
+- Python (PyQt5 ou PySide6): `janela.exigir_licenca("<produto>")`; conferir `janela.licenca_liberada`.
+- Site: `NEXOTOOL_SITE` troca o endereço (só para testes).
 
 ## Uma versão, duas marcas
 
@@ -130,6 +133,6 @@ ou fonte escrita direto.
 
 | Tecnologia | Onde | Situação |
 |---|---|---|
-| Python / PyQt5 | [`python/marca_ui`](python/README.md) | Pronta (janela, tema claro/escuro, faixa de atualização, testes) |
+| Python / PyQt5 ou PySide6 | [`python/marca_ui`](python/README.md) | Pronta (janela, tema claro/escuro, faixa de atualização, testes) |
 | C# / WinForms | [`csharp/MarcaUi.WinForms`](csharp/README.md) | Pronta (janela, tema, faixa de atualização, diálogo, testes) |
 | C# / WPF | [`csharp/MarcaUi.Wpf`](csharp/README.md#wpf) | Pronta (janela, tema claro/escuro ao vivo, estilos dos controles, faixa de atualização, diálogo) |
