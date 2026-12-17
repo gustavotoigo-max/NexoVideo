@@ -204,9 +204,8 @@ public class JanelaPadrao : Window
     }
 
     /// <summary>
-    /// Versão Nexotool: só libera a janela com a conta do site e licença ativa do produto (login pelo navegador,
-    /// sessão única no servidor). Versão Datarestore: não faz nada (abre livre).
-    /// produtoId = id do produto no site (lib/products.js) e no servidor (npap.product).
+    /// Versão Nexotool: só libera a janela com a licença do produto ativada pelo site (e-mail da conta e chave).
+    /// Versão Datarestore: não faz nada (abre livre). produtoId = id do produto no site (lib/products.js).
     /// </summary>
     public void ExigirLicenca(string produtoId)
     {
@@ -216,10 +215,10 @@ public class JanelaPadrao : Window
     }
 
     /// <summary>Licença liberada agora (sempre true na Datarestore). Confira antes de operações protegidas.</summary>
-    public bool LicencaLiberada => _licenca is null || _licenca.Guarda.IsAuthorized;
+    public bool LicencaLiberada => _licenca is null || _licenca.Guarda.Autorizada;
 
-    /// <summary>Guarda de licença (null na Datarestore ou antes de <see cref="ExigirLicenca"/>).</summary>
-    public Licenca.LicenseGuard? GuardaLicenca => _licenca?.Guarda;
+    /// <summary>Licença do site (null na Datarestore ou antes de <see cref="ExigirLicenca"/>).</summary>
+    public Licenca.LicencaSite? GuardaLicenca => _licenca?.Guarda;
 
     /// <summary>Índice da seção mostrada; mudar aqui também marca o item no menu lateral.</summary>
     public int SecaoAtual
