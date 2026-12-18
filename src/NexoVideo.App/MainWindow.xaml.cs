@@ -169,6 +169,7 @@ public partial class MainWindow : JanelaPadrao
     private async Task AnalyzeAsync(bool resume)
     {
         if (_busy) return;
+        if (!ConfirmarLicenca()) return; // confere de novo a licença (sem rede) antes de começar
         try
         {
             var tools = Tools(); tools.Validate(); var options = Options();
@@ -250,6 +251,7 @@ public partial class MainWindow : JanelaPadrao
     private async Task RepairAsync(bool withReference)
     {
         if (_busy) return;
+        if (!ConfirmarLicenca()) return; // confere de novo a licença (sem rede) antes de começar
         try
         {
             if (_job is null || ResultsGrid.SelectedItem is not FileRow row) throw new InvalidOperationException("Selecione um arquivo nos resultados da análise.");
@@ -328,6 +330,7 @@ public partial class MainWindow : JanelaPadrao
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        if (!ConfirmarLicenca()) return; // confere de novo a licença (sem rede) antes de começar
         var exporting = false;
         try
         {

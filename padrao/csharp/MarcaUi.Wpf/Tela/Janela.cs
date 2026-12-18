@@ -217,6 +217,13 @@ public class JanelaPadrao : Window
     /// <summary>Licença liberada agora (sempre true na Datarestore). Confira antes de operações protegidas.</summary>
     public bool LicencaLiberada => _licenca is null || _licenca.Guarda.Autorizada;
 
+    /// <summary>
+    /// Confere de novo a licença, sem rede, antes de uma ação importante (salvar, exportar, recuperar). Sempre true na
+    /// Datarestore. Se a licença não vale mais, o painel da licença volta e devolve false:
+    /// <c>if (!ConfirmarLicenca()) return;</c>
+    /// </summary>
+    public bool ConfirmarLicenca() => _licenca is null || _licenca.Guarda.Confirmar();
+
     /// <summary>Licença do site (null na Datarestore ou antes de <see cref="ExigirLicenca"/>).</summary>
     public Licenca.LicencaSite? GuardaLicenca => _licenca?.Guarda;
 

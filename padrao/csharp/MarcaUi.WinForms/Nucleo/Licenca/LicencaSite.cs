@@ -8,7 +8,7 @@ public enum EstadoLicenca
 {
     /// <summary>Precisa do e-mail e da chave (primeira vez, licença removida ou recusada pelo site).</summary>
     Ativar,
-    /// <summary>Licença assinada válida e dentro do prazo sem internet (30 dias desde a última validação).</summary>
+    /// <summary>Licença assinada válida e dentro do prazo sem internet (valid_until_utc do site: até 30 dias, nunca depois do fim da compra).</summary>
     Autorizado,
     /// <summary>Licença salva, mas o prazo sem internet acabou e o site não respondeu.</summary>
     SemComunicacao,
@@ -21,8 +21,12 @@ public sealed record SituacaoLicenca(EstadoLicenca Estado, string Mensagem, stri
 /// <list type="bullet">
 /// <item>ativação única com e-mail e chave (<c>POST /api/ativar</c>), resposta assinada (Ed25519) guardada cifrada;</item>
 /// <item>a cada abertura confere assinatura, produto e computador e revalida em segundo plano (<c>POST /api/revalidar</c>);</item>
-/// <item>sem internet, continua liberado até <c>offline_max_days</c> (30) desde a última validação;</item>
-/// <item>licença revogada, vencida ou removida do computador no site: pede a chave de novo.</item>
+/// <item>sem internet, continua liberado até <c>valid_until_utc</c> (assinado pelo site: 30 dias desde a última
+/// conferência, nunca depois do fim da compra);</item>
+/// <item>licença revogada, vencida ou removida do computador no site: pede a chave de novo;</item>
+/// <item>computador identificado por três peças (<see cref="Computador"/>); o site aceita a troca de uma peça;</item>
+/// <item>guarda o maior horário já visto e pede internet se o relógio voltar;</item>
+/// <item><see cref="Confirmar"/> refaz a conferência sem rede antes de ações importantes.</item>
 /// </list>
 /// Mesmas regras e textos de marca_ui/licenca.py. <see cref="Mudou"/> pode chegar de outra thread.
 /// </summary>
@@ -36,9 +40,16 @@ public sealed class LicencaSite
     };
 
     private const string PecaChave = "Informe o e-mail e a chave da licença.";
+    private const string OutroComputador = "A licença pertence a outro computador. Ative de novo.";
+
+    /// <summary>Quanto o relógio pode estar atrás do maior horário já visto (horário de verão, acerto do relógio).</summary>
+    public static readonly TimeSpan ToleranciaRelogio = TimeSpan.FromHours(6);
+    /// <summary>Quanto o relógio pode estar atrás da hora do site na última conferência (fuso configurado errado).</summary>
+    public static readonly TimeSpan ToleranciaServidor = TimeSpan.FromDays(1);
 
     private readonly IClienteSite _site;
     private readonly IArquivoLicenca _arquivo;
+    private readonly Identidade _identidade;
     private readonly string _computador;
     private readonly Func<DateTimeOffset> _agora;
     private readonly string _chavePublica;
@@ -46,11 +57,12 @@ public sealed class LicencaSite
     private JsonObject? _resposta;
 
     public LicencaSite(string produtoId, string programa, string versao, IClienteSite site, IArquivoLicenca arquivo,
-        string? computador = null, Func<DateTimeOffset>? agora = null, string? chavePublica = null)
+        string? computador = null, Func<DateTimeOffset>? agora = null, string? chavePublica = null, Identidade? identidade = null)
     {
         ProdutoId = produtoId; Programa = programa; Versao = versao;
         _site = site; _arquivo = arquivo;
-        _computador = computador ?? Computador.Id();
+        _identidade = identidade ?? (computador is not null ? new Identidade(computador) : Computador.Identidade());
+        _computador = _identidade.Id;
         _agora = agora ?? (() => DateTimeOffset.UtcNow);
         _chavePublica = chavePublica ?? Licenciamento.ChavePublicaSite;
     }
@@ -83,10 +95,12 @@ public sealed class LicencaSite
                 return Definir(EstadoLicenca.Ativar, erro, "LOCAL");
             }
             _resposta = resposta;
-            if (DentroDoPrazo(resposta))
+            var maquina = Maquina(resposta);
+            if (maquina != "outra" && DentroDoPrazo(resposta))
             {
+                MarcarHora(resposta);
                 var st = Definir(EstadoLicenca.Autorizado, "Licença ativa.");
-                if (revalidarEmFundo)
+                if (revalidarEmFundo && maquina == "mesma")
                 {
                     _ = Task.Run(() => RevalidarAsync(CancellationToken.None));
                     return st;
@@ -94,6 +108,7 @@ public sealed class LicencaSite
             }
         }
         finally { _trava.Release(); }
+        // licença de antes de 18/12 (id antigo) ou peça trocada: o site confirma e devolve o id novo
         return await RevalidarAsync(ct).ConfigureAwait(false);
     }
 
@@ -115,11 +130,13 @@ public sealed class LicencaSite
                 ["software_version"] = Versao,
                 ["system_info"] = Computador.Sistema(),
             };
+            ExtrasIdentidade(corpo);
+            var liberavel = Maquina(resposta) != "outra" && DentroDoPrazo(resposta);
             JsonObject nova;
             try { nova = await _site.RevalidarAsync(corpo, ct).ConfigureAwait(false); }
             catch (SemComunicacao)
             {
-                return DentroDoPrazo(resposta)
+                return liberavel
                     ? Definir(EstadoLicenca.Autorizado, "Licença ativa (sem conferir no site agora).")
                     : Definir(EstadoLicenca.SemComunicacao,
                         $"Conecte-se à internet para confirmar a licença (fica liberada por até {Licenciamento.DiasOffline} dias sem internet).");
@@ -131,10 +148,11 @@ public sealed class LicencaSite
                     Esquecer();
                     return Definir(EstadoLicenca.Ativar, e.Message, e.Codigo);
                 }
-                return Definir(DentroDoPrazo(resposta) ? EstadoLicenca.Autorizado : EstadoLicenca.SemComunicacao, e.Message, e.Codigo);
+                return Definir(liberavel ? EstadoLicenca.Autorizado : EstadoLicenca.SemComunicacao, e.Message, e.Codigo);
             }
-            if (Conferir(nova, email) is { } erro)
-                return Definir(DentroDoPrazo(resposta) ? EstadoLicenca.Autorizado : EstadoLicenca.SemComunicacao, erro);
+            if ((Conferir(nova, email) ?? ErroMaquina(nova)) is { } erro)
+                return Definir(liberavel ? EstadoLicenca.Autorizado : EstadoLicenca.SemComunicacao, erro);
+            MarcarHora(nova, site: true);
             _arquivo.Salvar(nova.ToJsonString());
             _resposta = nova;
             return Definir(EstadoLicenca.Autorizado, "Licença ativa.");
@@ -161,6 +179,7 @@ public sealed class LicencaSite
             ["software_version"] = Versao,
             ["system_info"] = Computador.Sistema(),
         };
+        ExtrasIdentidade(corpo);
         await _trava.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -168,7 +187,8 @@ public sealed class LicencaSite
             try { resposta = await _site.AtivarAsync(corpo, ct).ConfigureAwait(false); }
             catch (SemComunicacao) { return Definir(EstadoLicenca.Ativar, "Sem comunicação com o site. Verifique a internet e tente de novo.", "NETWORK"); }
             catch (Recusa e) { return Definir(EstadoLicenca.Ativar, e.Message, e.Codigo); }
-            if (Conferir(resposta, email) is { } erro) return Definir(EstadoLicenca.Ativar, erro, "LOCAL");
+            if ((Conferir(resposta, email) ?? ErroMaquina(resposta)) is { } erro) return Definir(EstadoLicenca.Ativar, erro, "LOCAL");
+            MarcarHora(resposta, site: true);
             _arquivo.Salvar(resposta.ToJsonString());
             _resposta = resposta;
             return Definir(EstadoLicenca.Autorizado, "Licença ativada.");
@@ -184,6 +204,25 @@ public sealed class LicencaSite
         finally { _trava.Release(); }
     }
 
+    /// <summary>
+    /// Confere de novo, sem rede, a licença em uso (assinatura, programa, computador, prazo e relógio).
+    /// Chame antes de ações importantes (salvar, exportar, recuperar); se falhar, a situação volta a pedir a licença.
+    /// </summary>
+    public bool Confirmar()
+    {
+        _trava.Wait();
+        try
+        {
+            if (!Autorizada || _resposta is not { } resposta) return false;
+            var erro = Conferir(resposta) ?? ErroMaquina(resposta, aceitarLegado: true);
+            if (erro is null && DentroDoPrazo(resposta)) return true;
+            Definir(erro is null ? EstadoLicenca.SemComunicacao : EstadoLicenca.Ativar,
+                erro ?? "Conecte-se à internet para confirmar a licença.");
+            return false;
+        }
+        finally { _trava.Release(); }
+    }
+
     // ------------------------------------------------------------------ regras
 
     /// <summary>Mensagem do problema, ou null se a resposta assinada vale para este produto e computador.</summary>
@@ -196,7 +235,6 @@ public sealed class LicencaSite
         if (!Atualizacao.AssinaturaValida(lic, assinatura, _chavePublica)) return "Licença inválida ou corrompida. Ative de novo.";
         if (ClienteSite.Texto(lic["app_id"]) != Licenciamento.AppId || ClienteSite.Texto(lic["product_id"]) != ProdutoId)
             return "Esta licença é de outro programa.";
-        if (ClienteSite.Texto(lic["machine_id"]) != _computador) return "A licença pertence a outro computador. Ative de novo.";
         if (email is not null && !string.Equals(ClienteSite.Texto(lic["email"]), email, StringComparison.OrdinalIgnoreCase))
             return "O e-mail não corresponde à licença.";
         if (lic["revoked"]?.GetValueKind() == JsonValueKind.True
@@ -206,16 +244,68 @@ public sealed class LicencaSite
         return null;
     }
 
+    /// <summary>"mesma" (id novo), "legado" (licença salva antes de 18/12, id só do MachineGuid) ou "outra".</summary>
+    private string Maquina(JsonObject resposta)
+    {
+        var mid = ClienteSite.Texto(resposta["license"]?["machine_id"]);
+        if (mid == _computador) return "mesma";
+        if (_identidade.Legado is { } legado && mid == legado) return "legado";
+        return "outra";
+    }
+
+    private string? ErroMaquina(JsonObject resposta, bool aceitarLegado = false)
+    {
+        var m = Maquina(resposta);
+        return m == "mesma" || (aceitarLegado && m == "legado") ? null : OutroComputador;
+    }
+
+    private void ExtrasIdentidade(Dictionary<string, object?> corpo)
+    {
+        if (_identidade.Legado is { } legado) corpo["legacy_machine_id"] = legado;
+        if (_identidade.Pecas is { Count: > 0 } pecas) corpo["machine_components"] = new Dictionary<string, string>(pecas);
+    }
+
+    /// <summary>
+    /// Guarda (cifrado, fora da parte assinada) o maior horário já visto; ao conferir no site, recomeça pela hora
+    /// do site. Serve para perceber o relógio voltado para trás.
+    /// </summary>
+    private void MarcarHora(JsonObject resposta, bool site = false)
+    {
+        if (site)
+        {
+            var lic = resposta["license"];
+            var hora = Data(lic?["server_time_utc"]) ?? Data(lic?["last_validation_utc"]) ?? _agora();
+            resposta["_maior_hora_vista"] = hora.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
+            return;
+        }
+        var agora = _agora();
+        if (Data(resposta["_maior_hora_vista"]) is { } antes && agora <= antes) return;
+        resposta["_maior_hora_vista"] = agora.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
+        try { _arquivo.Salvar(resposta.ToJsonString()); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
     private bool DentroDoPrazo(JsonObject resposta)
     {
         if (resposta["license"] is not JsonObject lic) return false;
         if (lic["offline_allowed"]?.GetValueKind() == JsonValueKind.False) return false;
-        var referencia = Data(lic["last_validation_utc"]) ?? Data(lic["last_server_validation_utc"]) ?? Data(lic["issued_at_utc"]);
+        var referencia = Data(lic["server_time_utc"]) ?? Data(lic["last_validation_utc"])
+            ?? Data(lic["last_server_validation_utc"]) ?? Data(lic["issued_at_utc"]);
         if (referencia is not { } r) return false;
-        var dias = lic["offline_max_days"] is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue<int>(out var d)
-            ? d : Licenciamento.DiasOffline;
         var agora = _agora();
-        return r.AddDays(-1) <= agora && agora <= r.AddDays(Math.Max(0, dias));
+        // relógio voltado: antes da hora do site na última conferência ou do maior horário já visto aqui
+        if (agora < r - ToleranciaServidor) return false;
+        if (Data(resposta["_maior_hora_vista"]) is { } maior && agora < maior - ToleranciaRelogio) return false;
+        DateTimeOffset limite;
+        if (Data(lic["valid_until_utc"]) is { } ate) limite = ate;
+        else
+        {
+            // resposta de antes de 18/12/2026
+            var dias = lic["offline_max_days"] is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue<int>(out var d)
+                ? d : Licenciamento.DiasOffline;
+            limite = r.AddDays(Math.Max(0, dias));
+            if (Data(lic["expires_at_utc"]) is { } vence && vence < limite) limite = vence;
+        }
+        return agora <= limite;
     }
 
     private static DateTimeOffset? Data(JsonNode? no) =>
