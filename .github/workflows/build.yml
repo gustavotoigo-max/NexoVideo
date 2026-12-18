@@ -42,6 +42,8 @@ jobs:
           foreach ($marca in "nexotool", "datarestore") {
             dotnet build src/NexoVideo.App/NexoVideo.App.csproj -c Release --no-restore -p:Marca=$marca -o "saida/$marca"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            # a versão Nexotool sai ofuscada (igual ao instalador): as capturas conferem que ela abre
+            if ($marca -eq "nexotool") { ./padrao/csharp/ofuscar.ps1 -Pasta "saida/$marca" -Arquivos MarcaUi.Wpf.dll }
             foreach ($pagina in 0..3) {
               $png = "$PWD/capturas/nexovideo-$marca-$pagina.png"
               $p = Start-Process "saida/$marca/NexoVideo.exe" -ArgumentList "--data", "$PWD/dados-$marca-$pagina", "--render-ui", $png, "--render-page", $pagina, "--render-width", 1200, "--render-height", 800 -PassThru
