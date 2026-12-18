@@ -145,7 +145,7 @@
         "type": "Project",
         "dependencies": {
           "MarcaUi.Wpf": "[1.0.0, )",
-          "NexoVideo.Core": "[0.1.0-alpha.3, )"
+          "NexoVideo.Core": "[0.2.0, )"
         }
       },
       "nexovideo.core": {
