@@ -15,6 +15,8 @@ param(
     [string]$Mapa = (Join-Path ([IO.Path]::GetTempPath()) "ofuscar-mapa")
 )
 $ErrorActionPreference = 'Stop'
+# chamado por pwsh -File, a lista chega como um texto só ("a.dll,b.dll")
+$Arquivos = @($Arquivos | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 # Versão fixa: a 2.2.47 roda em .NET 8, 9 e 10.
 $VersaoObfuscar = '2.2.47'
