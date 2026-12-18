@@ -281,7 +281,7 @@ public sealed class LicencaSite
         var agora = _agora();
         if (Data(resposta["_maior_hora_vista"]) is { } antes && agora <= antes) return;
         resposta["_maior_hora_vista"] = agora.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
-        try { _arquivo.Salvar(resposta.ToJsonString()); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { _arquivo.Salvar(resposta.ToJsonString()); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     private bool DentroDoPrazo(JsonObject resposta)
