@@ -21,6 +21,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Falha no restore do pacote.' }
 $taskPublish = Join-Path $taskOutput "NexoVideo-$taskVersion-win-x64"
 & dotnet publish src\NexoVideo.App\NexoVideo.App.csproj -c Release -r win-x64 --self-contained true --no-restore "-p:RuntimeFrameworkVersion=$taskRuntime" "-p:Marca=$Marca" -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false -o $taskPublish
 if ($LASTEXITCODE -ne 0) { throw 'Falha na publicação self-contained.' }
+# Versão Nexotool: ofusca a biblioteca do padrão (licença e janela) antes de empacotar. O NexoVideo.dll fica
+# de fora: o XAML liga os eventos pelos nomes dos métodos privados.
+if ($Marca -eq 'nexotool') { & (Join-Path $taskRoot 'padrao\csharp\ofuscar.ps1') -Pasta $taskPublish -Arquivos 'MarcaUi.Wpf.dll' }
 foreach ($taskName in @('coreclr.dll','hostfxr.dll','PresentationFramework.dll','e_sqlite3.dll')) {
     if (!(Test-Path -LiteralPath (Join-Path $taskPublish $taskName))) { throw "Dependência ausente: $taskName" }
 }
